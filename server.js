@@ -403,6 +403,31 @@ app.post(
     async (req, res) => {
         try {
 
+            function timeToMinutes(time) {
+                const [hours, minutes] = time.split(":").map(Number);
+                return hours * 60 + minutes;
+            }
+
+            const requestedTime = timeToMinutes(req.body.time);
+
+            const existingAppointments = await Appointment.find({
+                doctorId: req.body.doctorId,
+                date: req.body.date,
+                status: "Scheduled"
+            });
+
+            const conflictingAppointment = existingAppointments.find(appointment => {
+                const bookedTime = timeToMinutes(appointment.time);
+
+                return Math.abs(bookedTime - requestedTime) < 15;
+            });
+
+            if (conflictingAppointment) {
+                return res.status(409).json({
+                    message: "This doctor already has an appointment within 15 minutes of the selected time."
+                });
+            }
+
             const appointment =
                 await Appointment.create({
                     id: req.body.id,
