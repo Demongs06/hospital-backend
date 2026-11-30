@@ -1,34 +1,31 @@
 const { BrevoClient } = require("@getbrevo/brevo");
 
 const client = new BrevoClient({
-    apiKey: process.env.BREVO_API_KEY,
+  apiKey: process.env.BREVO_API_KEY,
 });
 
 console.log("✅ Brevo Email Service Ready");
 
 async function sendAppointmentEmail(appointment) {
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      sender: {
+        name: "Hospital Management System",
 
-    try {
+        email: process.env.EMAIL_USER,
+      },
 
-        await client.transactionalEmails.sendTransacEmail({
+      to: [
+        {
+          email: appointment.patientEmail,
 
-            sender: {
-                name: "Hospital Management System",
+          name: appointment.patient,
+        },
+      ],
 
-                email: process.env.EMAIL_USER
-            },
+      subject: "Hospital Appointment Confirmation",
 
-            to: [
-                {
-                    email: appointment.patientEmail,
-
-                    name: appointment.patient
-                }
-            ],
-
-            subject: "Hospital Appointment Confirmation",
-
-            htmlContent: `
+      htmlContent: `
                 <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto; border:1px solid #ddd; border-radius:10px; overflow:hidden;">
                     <div style="background:#2563eb; color:white; padding:20px; text-align:center;">
                         <h2>🏥 Hospital Appointment Confirmation</h2>
@@ -78,56 +75,48 @@ async function sendAppointmentEmail(appointment) {
                         Hospital Management System
                     </div>
                 </div>
-            `
+            `,
+    });
 
-        });
+    console.log("==================================");
+    console.log("✅ Appointment Email Sent");
+    console.log("==================================");
 
-        console.log("==================================");
-        console.log("✅ Appointment Email Sent");
-        console.log("==================================");
+    return {
+      success: true,
+    };
+  } catch (error) {
+    console.log("==================================");
+    console.log("❌ Appointment Email Failed");
+    console.log(error);
+    console.log("==================================");
 
-        return {
-            success: true
-        };
-
-    } catch (error) {
-
-        console.log("==================================");
-        console.log("❌ Appointment Email Failed");
-        console.log(error);
-        console.log("==================================");
-
-        return {
-            success: false
-        };
-
-    }
-
+    return {
+      success: false,
+    };
+  }
 }
 
 async function sendAppointmentCancelledEmail(appointment) {
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      sender: {
+        name: "Hospital Management System",
 
-    try {
+        email: process.env.EMAIL_USER,
+      },
 
-        await client.transactionalEmails.sendTransacEmail({
+      to: [
+        {
+          email: appointment.patientEmail,
 
-            sender: {
-                name: "Hospital Management System",
+          name: appointment.patient,
+        },
+      ],
 
-                email: process.env.EMAIL_USER
-            },
+      subject: "Hospital Appointment Cancelled",
 
-            to: [
-                {
-                    email: appointment.patientEmail,
-
-                    name: appointment.patient
-                }
-            ],
-
-            subject: "Hospital Appointment Cancelled",
-
-            htmlContent: `
+      htmlContent: `
                 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #ddd;border-radius:10px;overflow:hidden;">
 
                     <div style="background:#dc2626;color:white;padding:20px;text-align:center;">
@@ -171,52 +160,44 @@ async function sendAppointmentCancelledEmail(appointment) {
                     </div>
 
                 </div>
-            `
+            `,
+    });
 
-        });
+    console.log("==================================");
+    console.log("✅ Appointment Cancelled Email Sent");
+    console.log("==================================");
 
-        console.log("==================================");
-        console.log("✅ Appointment Cancelled Email Sent");
-        console.log("==================================");
+    return { success: true };
+  } catch (error) {
+    console.log("==================================");
+    console.log("❌ Appointment Cancelled Email Failed");
+    console.log(error);
+    console.log("==================================");
 
-        return { success: true };
-
-    } catch (error) {
-
-        console.log("==================================");
-        console.log("❌ Appointment Cancelled Email Failed");
-        console.log(error);
-        console.log("==================================");
-
-        return { success: false };
-
-    }
-
+    return { success: false };
+  }
 }
 
 async function sendAppointmentCompletedEmail(appointment) {
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      sender: {
+        name: "Hospital Management System",
 
-    try {
+        email: process.env.EMAIL_USER,
+      },
 
-        await client.transactionalEmails.sendTransacEmail({
+      to: [
+        {
+          email: appointment.patientEmail,
 
-            sender: {
-                name: "Hospital Management System",
+          name: appointment.patient,
+        },
+      ],
 
-                email: process.env.EMAIL_USER
-            },
+      subject: "Consultation Completed",
 
-            to: [
-                {
-                    email: appointment.patientEmail,
-
-                    name: appointment.patient
-                }
-            ],
-
-            subject: "Consultation Completed",
-
-            htmlContent: `
+      htmlContent: `
                 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #ddd;border-radius:10px;overflow:hidden;">
 
                     <div style="background:#16a34a;color:white;padding:20px;text-align:center;">
@@ -254,52 +235,44 @@ async function sendAppointmentCompletedEmail(appointment) {
                     </div>
 
                 </div>
-            `
+            `,
+    });
 
-        });
+    console.log("==================================");
+    console.log("✅ Appointment Completed Email Sent");
+    console.log("==================================");
 
-        console.log("==================================");
-        console.log("✅ Appointment Completed Email Sent");
-        console.log("==================================");
+    return { success: true };
+  } catch (error) {
+    console.log("==================================");
+    console.log("❌ Appointment Completed Email Failed");
+    console.log(error);
+    console.log("==================================");
 
-        return { success: true };
-
-    } catch (error) {
-
-        console.log("==================================");
-        console.log("❌ Appointment Completed Email Failed");
-        console.log(error);
-        console.log("==================================");
-
-        return { success: false };
-
-    }
-
+    return { success: false };
+  }
 }
 
 async function sendPatientAdmittedEmail(patient) {
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      sender: {
+        name: "Hospital Management System",
 
-    try {
+        email: process.env.EMAIL_USER,
+      },
 
-        await client.transactionalEmails.sendTransacEmail({
+      to: [
+        {
+          email: patient.email,
 
-            sender: {
-                name: "Hospital Management System",
+          name: patient.name,
+        },
+      ],
 
-                email: process.env.EMAIL_USER
-            },
+      subject: "Patient Admission Confirmation",
 
-            to: [
-                {
-                    email: patient.email,
-
-                    name: patient.name
-                }
-            ],
-
-            subject: "Patient Admission Confirmation",
-
-            htmlContent: `
+      htmlContent: `
                 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #ddd;border-radius:10px;overflow:hidden;">
 
                     <div style="background:#2563eb;color:white;padding:20px;text-align:center;">
@@ -337,14 +310,14 @@ async function sendPatientAdmittedEmail(patient) {
                             </tr>
 
                             ${
-                                patient.bedNo
-                                    ? `
+                              patient.bedNo
+                                ? `
                             <tr>
                                 <td><b>Bed</b></td>
                                 <td>${patient.bedNo}</td>
                             </tr>
                             `
-                                    : ""
+                                : ""
                             }
 
                         </table>
@@ -360,56 +333,48 @@ async function sendPatientAdmittedEmail(patient) {
                     </div>
 
                 </div>
-            `
+            `,
+    });
 
-        });
+    console.log("==================================");
+    console.log("✅ Admission Email Sent");
+    console.log("==================================");
 
-        console.log("==================================");
-        console.log("✅ Admission Email Sent");
-        console.log("==================================");
+    return {
+      success: true,
+    };
+  } catch (error) {
+    console.log("==================================");
+    console.log("❌ Admission Email Failed");
+    console.log(error);
+    console.log("==================================");
 
-        return {
-            success: true
-        };
-
-    } catch (error) {
-
-        console.log("==================================");
-        console.log("❌ Admission Email Failed");
-        console.log(error);
-        console.log("==================================");
-
-        return {
-            success: false
-        };
-
-    }
-
+    return {
+      success: false,
+    };
+  }
 }
 
 async function sendPatientDischargedEmail(patient) {
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      sender: {
+        name: "Hospital Management System",
 
-    try {
+        email: process.env.EMAIL_USER,
+      },
 
-        await client.transactionalEmails.sendTransacEmail({
+      to: [
+        {
+          email: patient.email,
 
-            sender: {
-                name: "Hospital Management System",
+          name: patient.name,
+        },
+      ],
 
-                email: process.env.EMAIL_USER
-            },
+      subject: "Patient Discharge Confirmation",
 
-            to: [
-                {
-                    email: patient.email,
-
-                    name: patient.name
-                }
-            ],
-
-            subject: "Patient Discharge Confirmation",
-
-            htmlContent: `
+      htmlContent: `
                 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #ddd;border-radius:10px;overflow:hidden;">
 
                     <div style="background:#16a34a;color:white;padding:20px;text-align:center;">
@@ -447,14 +412,14 @@ async function sendPatientDischargedEmail(patient) {
                             </tr>
 
                             ${
-                                patient.bedNo
-                                    ? `
+                              patient.bedNo
+                                ? `
                             <tr>
                                 <td><b>Bed</b></td>
                                 <td>${patient.bedNo}</td>
                             </tr>
                             `
-                                    : ""
+                                : ""
                             }
 
                             <tr>
@@ -479,37 +444,32 @@ async function sendPatientDischargedEmail(patient) {
                     </div>
 
                 </div>
-            `
+            `,
+    });
 
-        });
+    console.log("==================================");
+    console.log("✅ Discharge Email Sent");
+    console.log("==================================");
 
-        console.log("==================================");
-        console.log("✅ Discharge Email Sent");
-        console.log("==================================");
+    return {
+      success: true,
+    };
+  } catch (error) {
+    console.log("==================================");
+    console.log("❌ Discharge Email Failed");
+    console.log(error);
+    console.log("==================================");
 
-        return {
-            success: true
-        };
-
-    } catch (error) {
-
-        console.log("==================================");
-        console.log("❌ Discharge Email Failed");
-        console.log(error);
-        console.log("==================================");
-
-        return {
-            success: false
-        };
-
-    }
-
+    return {
+      success: false,
+    };
+  }
 }
 
 module.exports = {
-    sendAppointmentEmail,
-    sendAppointmentCancelledEmail,
-    sendAppointmentCompletedEmail,
-    sendPatientAdmittedEmail,
-    sendPatientDischargedEmail
+  sendAppointmentEmail,
+  sendAppointmentCancelledEmail,
+  sendAppointmentCompletedEmail,
+  sendPatientAdmittedEmail,
+  sendPatientDischargedEmail,
 };
