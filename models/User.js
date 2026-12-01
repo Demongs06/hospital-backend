@@ -54,4 +54,13 @@ const userSchema = new mongoose.Schema(
   },
 );
 
+userSchema.index(
+  { patientUserId: 1 },
+  {
+    unique: true,
+    name: "unique_patient_user_id",
+    partialFilterExpression: { patientUserId: { $type: "string" } },
+  },
+);
+
 module.exports = mongoose.model("User", userSchema);
