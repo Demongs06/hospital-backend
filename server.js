@@ -231,6 +231,7 @@ app.get("/users/:patientUserId", requireAuth, async (req, res) => {
     const isAssignedDoctor = req.user.role === "doctor" && await Appointment.exists({
       patientUserId: target.patientUserId,
       doctorId: req.user.doctorId,
+      status: { $in: ["Scheduled", "Completed"] },
     });
     if (!isOwner && !isAdmin && !isAssignedDoctor) {
       return res.status(403).json({ message: "You are not allowed to view this profile." });
@@ -315,8 +316,9 @@ app.put("/doctors/:id", requireAuth, requireRole("admin"), async (req, res) => {
 
 app.delete("/doctors/:id", requireAuth, requireRole("admin"), async (req, res) => {
   try {
-    if (await Appointment.exists({ doctorId: req.params.id, status: "Scheduled" })) {
-      return res.status(409).json({ message: "This doctor has scheduled appointments and cannot be deleted." });
+    if (await Appointment.exists({ doctorId: req.params.id, status: "Scheduled" }) ||
+        await Patient.exists({ doctorId: req.params.id, status: "Admitted" })) {
+      return res.status(409).json({ message: "This doctor has scheduled appointments or admitted patients and cannot be deleted." });
     }
     const doctor = await Doctor.findOneAndDelete({ id: req.params.id });
     if (!doctor) return res.status(404).json({ message: "Doctor not found." });
