@@ -123,7 +123,7 @@ function publicError(res, error) {
   if (error?.name === "ValidationError" || error?.name === "CastError") {
     return res.status(400).json({ message: "Invalid request data." });
   }
-  console.error(error);
+  console.error("Request failed:", error.name);
   return res.status(500).json({ message: "An unexpected server error occurred." });
 }
 async function notify(tasks) {
