@@ -75,4 +75,13 @@ appointmentSchema.index(
   },
 );
 
+appointmentSchema.index(
+  { patientUserId: 1 },
+  {
+    unique: true,
+    name: "unique_scheduled_patient_appointment",
+    partialFilterExpression: { status: "Scheduled" },
+  },
+);
+
 module.exports = mongoose.model("Appointment", appointmentSchema);
