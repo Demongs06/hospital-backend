@@ -538,20 +538,14 @@ app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) 
     if (!doctorId || !validDateTime(date, time)) {
       return res.status(400).json({ message: "Choose a valid appointment date and time at least 30 minutes in the future." });
     }
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    const currentTime = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date());
     const existingAppointment = await Appointment.exists({
       patientUserId: req.user.patientUserId,
       status: "Scheduled",
-      $or: [{ date: { $gt: today } }, { date: today, time: { $gte: currentTime } }],
     });
     if (existingAppointment) {
-      return res.status(409).json({ message: "You already have a scheduled appointment." });
+      return res.status(409).json({
+        message: "You already have a scheduled appointment. If its date has passed, contact the hospital to resolve it before booking again.",
+      });
     }
     if (await Patient.exists({ patientUserId: req.user.patientUserId, status: "Admitted" })) {
       return res.status(409).json({ message: "You cannot book an appointment while admitted." });
