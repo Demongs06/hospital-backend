@@ -291,6 +291,10 @@ app.put("/doctors/:id", requireAuth, requireRole("admin"), async (req, res) => {
     if (req.body.email !== undefined) {
       const email = text(req.body.email, 254).toLowerCase();
       if (!validEmail(email)) return res.status(400).json({ message: "Valid email is required." });
+      if (await User.exists({ email, doctorId: { $ne: req.params.id } }) ||
+          await Doctor.exists({ email, id: { $ne: req.params.id } })) {
+        return res.status(409).json({ message: "This email is already in use." });
+      }
       update.email = email;
     }
     if (req.body.password && (typeof req.body.password !== "string" || req.body.password.length < 8 || req.body.password.length > 128)) {
@@ -421,9 +425,40 @@ app.put("/patients/:id", requireAuth, requireRole("admin", "doctor"), async (req
     }
     if (req.body.status !== undefined) {
       if (!["Admitted", "Discharged"].includes(req.body.status)) return res.status(400).json({ message: "Invalid patient status." });
+      if (current.status === "Discharged" && req.body.status === "Admitted") {
+        return res.status(409).json({ message: "Create a new admission from a new appointment instead of reopening a discharged record." });
+      }
       update.status = req.body.status;
       if (req.body.status === "Discharged") {
         update.dischargeDate = text(req.body.dischargeDate, 20) || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      }
+    }
+    if (current.status === "Admitted" && update.status !== "Discharged" &&
+        ["roomNo", "roomType", "bedNo"].some((key) => update[key] !== undefined)) {
+      const roomNo = update.roomNo ?? current.roomNo;
+      const roomType = update.roomType ?? current.roomType;
+      const bedNo = update.bedNo ?? current.bedNo;
+      const roomRanges = {
+        General: /^0(?:0[1-9]|[1-4][0-9]|50)$/,
+        Semi: /^10[1-9]$|^110$/,
+        ICU: /^20[1-9]$|^210$/,
+        Private: /^30[1-9]$|^31[0-5]$/,
+        Deluxe: /^40[1-9]$|^410$/,
+      };
+      if (!roomRanges[roomType] || !roomRanges[roomType].test(roomNo)) {
+        return res.status(400).json({ message: "The selected room does not match the room type." });
+      }
+      const occupied = await Patient.find({
+        roomNo, status: "Admitted", id: { $ne: req.params.id },
+      }).select("bedNo").lean();
+      if (roomType === "Semi") {
+        const limit = Number(roomNo) <= 105 ? 2 : 3;
+        const allowedBeds = limit === 2 ? ["A", "B"] : ["A", "B", "C"];
+        if (!allowedBeds.includes(bedNo) || occupied.some((p) => p.bedNo === bedNo) || occupied.length >= limit) {
+          return res.status(409).json({ message: "The selected bed is invalid, occupied, or the room is full." });
+        }
+      } else if (occupied.length) {
+        return res.status(409).json({ message: "This room is already occupied." });
       }
     }
     const patient = await Patient.findOneAndUpdate({ id: req.params.id }, update, { new: true, runValidators: true });
@@ -525,9 +560,6 @@ app.put("/appointments/:id", requireAuth, async (req, res) => {
       if (current.patientUserId !== req.user.patientUserId || nextStatus !== "Cancelled") {
         return res.status(403).json({ message: "Patients may only cancel their own appointments." });
       }
-      if (appointmentDateTime(current).getTime() - Date.now() < 3 * 60 * 60 * 1000) {
-        return res.status(409).json({ message: "Appointments cannot be cancelled within 3 hours." });
-      }
     } else if (req.user.role === "doctor") {
       if (current.doctorId !== req.user.doctorId || !["Completed", "Cancelled"].includes(nextStatus)) {
         return res.status(403).json({ message: "You are not allowed to change this appointment." });
@@ -537,6 +569,10 @@ app.put("/appointments/:id", requireAuth, async (req, res) => {
       }
     } else if (req.user.role !== "admin") {
       return res.status(403).json({ message: "You are not allowed to change this appointment." });
+    }
+    if (nextStatus === "Cancelled" && req.user.role !== "admin" &&
+        appointmentDateTime(current).getTime() - Date.now() < 3 * 60 * 60 * 1000) {
+      return res.status(409).json({ message: "Appointments cannot be cancelled within 3 hours." });
     }
 
     const appointment = await Appointment.findOneAndUpdate(
