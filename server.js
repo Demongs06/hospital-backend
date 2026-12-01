@@ -338,6 +338,17 @@ app.get("/patients", requireAuth, async (req, res) => {
   }
 });
 
+app.get("/rooms/occupancy", requireAuth, requireRole("admin", "doctor"), async (req, res) => {
+  try {
+    const rooms = await Patient.find({ status: "Admitted" })
+      .select("roomNo roomType bedNo -_id")
+      .lean();
+    return res.json(rooms);
+  } catch (error) {
+    return publicError(res, error);
+  }
+});
+
 app.post("/patients", requireAuth, requireRole("admin", "doctor"), async (req, res) => {
   try {
     const appointmentId = text(req.body?.appointmentId, 50);
