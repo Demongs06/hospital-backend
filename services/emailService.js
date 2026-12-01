@@ -175,7 +175,7 @@ async function sendAppointmentCancelledEmail(appointment) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Appointment Cancelled Email Failed");
-    console.log(error);
+    console.error("Email notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return { success: false };
@@ -251,7 +251,7 @@ async function sendAppointmentCompletedEmail(appointment) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Appointment Completed Email Failed");
-    console.log(error);
+    console.error("Email notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return { success: false };
@@ -352,7 +352,7 @@ async function sendPatientAdmittedEmail(patient) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Admission Email Failed");
-    console.log(error);
+    console.error("Email notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return {
@@ -464,7 +464,7 @@ async function sendPatientDischargedEmail(patient) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Discharge Email Failed");
-    console.log(error);
+    console.error("Email notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return {
