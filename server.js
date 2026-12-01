@@ -123,6 +123,11 @@ function text(value, max = 120) {
 function validEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
+function validPassword(value, minimum = 8) {
+  return typeof value === "string" &&
+    value.length >= minimum &&
+    Buffer.byteLength(value, "utf8") <= 72;
+}
 function validDateTime(date, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return false;
   if (Number(time.slice(3, 5)) % 15 !== 0) return false;
@@ -185,7 +190,7 @@ app.post("/login", authRateLimit, async (req, res) => {
   try {
     const email = text(req.body?.email, 254).toLowerCase();
     const password = req.body?.password;
-    if (!validEmail(email) || typeof password !== "string" || !password) {
+    if (!validEmail(email) || !validPassword(password)) {
       return res.status(400).json({ message: "Valid email and password are required." });
     }
     const user = await User.findOne({ email });
@@ -209,8 +214,8 @@ app.post("/register", authRateLimit, async (req, res) => {
     const name = text(req.body?.name, 100);
     const email = text(req.body?.email, 254).toLowerCase();
     const password = req.body?.password;
-    if (!name || !validEmail(email) || typeof password !== "string" || password.length < 8 || password.length > 128) {
-      return res.status(400).json({ message: "Name, valid email, and a password of 8–128 characters are required." });
+    if (!name || !validEmail(email) || !validPassword(password)) {
+      return res.status(400).json({ message: "Name, valid email, and a password of at least 8 characters and at most 72 UTF-8 bytes is required." });
     }
     const user = await User.create({
       patientUserId: "USR-" + crypto.randomBytes(6).toString("hex"),
@@ -274,8 +279,8 @@ app.post("/doctors", requireAuth, requireRole("admin"), async (req, res) => {
     const email = text(req.body?.email, 254).toLowerCase();
     const password = req.body?.password;
     const id = text(req.body?.id, 40) || "DOC-" + crypto.randomBytes(6).toString("hex");
-    if (!name || !validEmail(email) || typeof password !== "string" || password.length < 8 || password.length > 128) {
-      return res.status(400).json({ message: "Doctor name, valid email, and password of 8–128 characters are required." });
+    if (!name || !validEmail(email) || !validPassword(password)) {
+      return res.status(400).json({ message: "Doctor name, valid email, and a password of at least 8 characters and at most 72 UTF-8 bytes are required." });
     }
     if (await User.exists({ email }) || await Doctor.exists({ email }) || await Doctor.exists({ id })) {
       return res.status(409).json({ message: "A doctor or account with this email or ID already exists." });
@@ -315,8 +320,8 @@ app.put("/doctors/:id", requireAuth, requireRole("admin"), async (req, res) => {
       }
       update.email = email;
     }
-    if (req.body.password && (typeof req.body.password !== "string" || req.body.password.length < 8 || req.body.password.length > 128)) {
-      return res.status(400).json({ message: "Password must contain 8–128 characters." });
+    if (req.body.password && !validPassword(req.body.password)) {
+      return res.status(400).json({ message: "Password must contain at least 8 characters and at most 72 UTF-8 bytes." });
     }
     const doctor = await Doctor.findOneAndUpdate({ id: req.params.id }, update, { new: true, runValidators: true });
     if (!doctor) return res.status(404).json({ message: "Doctor not found." });
@@ -674,8 +679,8 @@ async function ensureAdmin() {
     console.warn("ADMIN_EMAIL/ADMIN_PASSWORD not set; no admin account bootstrap performed.");
     return;
   }
-  if (!validEmail(email) || typeof password !== "string" || password.length < 12) {
-    throw new Error("Set a valid ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.");
+  if (!validEmail(email) || !validPassword(password, 12)) {
+    throw new Error("Set a valid ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters and at most 72 UTF-8 bytes.");
   }
   const existing = await User.findOne({ email });
   if (existing) {
