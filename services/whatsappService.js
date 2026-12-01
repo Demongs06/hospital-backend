@@ -47,12 +47,11 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
           Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
           "Content-Type": "application/json",
         },
+        timeout: 10000,
       },
-      timeout: 10000,
     );
     console.log("==================================");
     console.log(`✅ ${templateName} WhatsApp Sent`);
-    console.log("To:", phone);
     console.log("Message ID:", response.data.messages?.[0]?.id);
     console.log("==================================");
 
@@ -63,7 +62,7 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
   } catch (error) {
     console.log("==================================");
     console.log(`❌ ${templateName} WhatsApp Failed`);
-    console.log(error.response?.data || error.message);
+    console.error("WhatsApp notification failed:", error.message);
     console.log("==================================");
 
     return {
