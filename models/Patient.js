@@ -10,6 +10,7 @@ const patientSchema = new mongoose.Schema(
     appointmentId: {
       type: String,
       required: true,
+      unique: true,
     },
     patientUserId: {
       type: String,
@@ -65,6 +66,26 @@ const patientSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+  },
+);
+
+patientSchema.index(
+  { roomNo: 1 },
+  {
+    unique: true,
+    name: "unique_active_non_semi_room",
+    partialFilterExpression: {
+      status: "Admitted",
+      roomType: { $in: ["General", "ICU", "Private", "Deluxe", null] },
+    },
+  },
+);
+patientSchema.index(
+  { roomNo: 1, bedNo: 1 },
+  {
+    unique: true,
+    name: "unique_active_semi_bed",
+    partialFilterExpression: { status: "Admitted", roomType: "Semi" },
   },
 );
 
