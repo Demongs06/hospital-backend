@@ -66,4 +66,13 @@ const appointmentSchema = new mongoose.Schema(
   },
 );
 
+appointmentSchema.index(
+  { doctorId: 1, date: 1, time: 1 },
+  {
+    unique: true,
+    name: "unique_scheduled_doctor_slot",
+    partialFilterExpression: { status: "Scheduled" },
+  },
+);
+
 module.exports = mongoose.model("Appointment", appointmentSchema);
