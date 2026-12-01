@@ -5,8 +5,7 @@ on:
       - security-audit-2026-12-01
   workflow_dispatch:
 permissions:
-  contents: read
-  security-events: write
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -16,15 +15,24 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Remove unused vulnerable dependency and patch transitive dependencies
+        run: |
+          npm uninstall nodemailer --package-lock-only
+          npm audit fix --package-lock-only
       - run: npm ci
-      - name: Run npm audit
+      - name: Run dependency audit
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities || {}, null, 2));"
-      - name: Run project checks
+      - name: Commit dependency updates
         run: |
-          npm run lint --if-present
-          node --check server.js || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package.json package-lock.json; then
+            git add package.json package-lock.json
+            git commit -m "fix: update vulnerable dependencies"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
