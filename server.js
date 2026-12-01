@@ -152,6 +152,66 @@ async function notify(tasks) {
   await Promise.allSettled(tasks.map((task) => task()));
 }
 
+let expiringAppointments = false;
+async function expireOverdueAppointments() {
+  if (expiringAppointments) return;
+  expiringAppointments = true;
+  try {
+    const cutoff = Date.now() - 60 * 60 * 1000;
+    const scheduled = await Appointment.find({ status: "Scheduled" }).lean();
+    for (const item of scheduled) {
+      if (appointmentDateTime(item).getTime() > cutoff) continue;
+      const cancelled = await Appointment.findOneAndUpdate(
+        { _id: item._id, status: "Scheduled" },
+        { $set: { status: "Cancelled" } },
+        { new: true },
+      );
+      if (cancelled) {
+        await notify([
+          () => sendAppointmentCancelledWhatsApp(cancelled),
+          () => sendAppointmentCancelledEmail(cancelled),
+        ]);
+      }
+    }
+  } catch (error) {
+    console.error("Appointment expiry check failed:", error.message);
+  } finally {
+    expiringAppointments = false;
+  }
+}
+
+function indiaDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+
+function appointmentSlots(date, bookedAppointments) {
+  const now = Date.now();
+  const requestedDate = date;
+  const today = indiaDate();
+  const minimum = now + 30 * 60 * 1000;
+  const bookedMinutes = bookedAppointments.map((item) =>
+    Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3)),
+  );
+  const slots = [];
+  for (let minutes = 10 * 60; minutes <= 22 * 60; minutes += 15) {
+    if (Math.floor(minutes / 60) === 14) continue;
+    const time = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" +
+      String(minutes % 60).padStart(2, "0");
+    const slotDateTime = new Date(requestedDate + "T" + time + ":00+05:30").getTime();
+    if (requestedDate === today && slotDateTime < minimum) continue;
+    if (bookedMinutes.some((booked) => Math.abs(booked - minutes) < 15)) continue;
+    slots.push(time);
+  }
+  return slots;
+}
+
 async function requireAuth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
@@ -519,6 +579,29 @@ app.delete("/patients/:id", requireAuth, requireRole("admin"), async (req, res) 
   }
 });
 
+app.get("/appointments/availability", requireAuth, requireRole("patient"), async (req, res) => {
+  try {
+    await expireOverdueAppointments();
+    const doctorId = text(req.query.doctorId, 40);
+    const date = text(req.query.date, 10);
+    if (!doctorId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ message: "A valid doctor and date are required." });
+    }
+    const [year, month, day] = date.split("-").map(Number);
+    const calendarDate = new Date(Date.UTC(year, month - 1, day));
+    if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 ||
+        calendarDate.getUTCDate() !== day || date < indiaDate()) {
+      return res.status(400).json({ message: "Choose today or a future date." });
+    }
+    const booked = await Appointment.find({ doctorId, date, status: "Scheduled" })
+      .select("time -_id")
+      .lean();
+    return res.json({ availableSlots: appointmentSlots(date, booked) });
+  } catch (error) {
+    return publicError(res, error);
+  }
+});
+
 app.get("/appointments", requireAuth, async (req, res) => {
   try {
     const filter = req.user.role === "admin" ? {} :
@@ -532,6 +615,7 @@ app.get("/appointments", requireAuth, async (req, res) => {
 
 app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) => {
   try {
+    await expireOverdueAppointments();
     const doctorId = text(req.body?.doctorId, 40);
     const date = text(req.body?.date, 10);
     const time = text(req.body?.time, 5);
@@ -695,6 +779,8 @@ async function startServer() {
   await Promise.all([User.init(), Patient.init(), Doctor.init(), Appointment.init()]);
   await ensureAdmin();
   app.listen(PORT, "0.0.0.0", () => console.log("Hospital API listening on port " + PORT));
+  void expireOverdueAppointments();
+  setInterval(expireOverdueAppointments, 60 * 1000).unref();
 }
 startServer().catch((error) => {
   console.error("Server startup failed:", error.message);
