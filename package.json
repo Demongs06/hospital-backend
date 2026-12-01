@@ -20,8 +20,7 @@
     "fs-extra": "^11.3.5",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.4",
-    "nanoid": "^5.1.16",
-    "nodemailer": "^9.0.3"
+    "nanoid": "^5.1.16"
   },
   "engines": {
     "node": ">=20.19.0"
