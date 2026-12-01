@@ -62,7 +62,7 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
   } catch (error) {
     console.log("==================================");
     console.log(`❌ ${templateName} WhatsApp Failed`);
-    console.error("WhatsApp notification failed:", error.message);
+    console.error("WhatsApp notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return {
