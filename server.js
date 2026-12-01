@@ -600,7 +600,7 @@ app.get("/appointments/availability", requireAuth, requireRole("patient"), async
   }
 });
 
-app.get("/appointments", requireAuth, async (req, res) =>
+app.get("/appointments", requireAuth, async (req, res) => {
   try {
     const filter = req.user.role === "admin" ? {} :
       req.user.role === "doctor" ? { doctorId: req.user.doctorId } :
