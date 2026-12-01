@@ -582,7 +582,7 @@ app.get("/appointments/availability", requireAuth, requireRole("patient"), async
     await expireOverdueAppointments();
     const doctorId = text(req.query.doctorId, 40);
     const date = text(req.query.date, 10);
-    if (!doctorId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (!doctorId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ message: "A valid doctor and date are required." });
     }
     const [year, month, day] = date.split("-").map(Number);
