@@ -1,13 +1,16 @@
 const { BrevoClient } = require("@getbrevo/brevo");
 
-const client = new BrevoClient({
-  apiKey: process.env.BREVO_API_KEY,
-});
+const client = process.env.BREVO_API_KEY ? new BrevoClient({ apiKey: process.env.BREVO_API_KEY }) : null;
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(new RegExp(String.fromCharCode(34), "g"), "&quot;").replace(new RegExp(String.fromCharCode(39), "g"), "&#39;");
+}
 
 console.log("✅ Brevo Email Service Ready");
 
 async function sendAppointmentEmail(appointment) {
   try {
+    if (!client || !process.env.EMAIL_USER) return { success: false };
     await client.transactionalEmails.sendTransacEmail({
       sender: {
         name: "Hospital Management System",
@@ -33,29 +36,29 @@ async function sendAppointmentEmail(appointment) {
 
                     <div style="padding:25px;">
 
-                        <p>Hello <b>${appointment.patient}</b>,</p>
+                        <p>Hello <b>${escapeHtml(appointment.patient)}</b>,</p>
 
                         <p>Your appointment has been booked successfully.</p>
 
                         <table style="width:100%; border-collapse:collapse; margin-top:20px;">
                             <tr>
                                 <td style="padding:8px;"><b>Appointment ID</b></td>
-                                <td style="padding:8px;">${appointment.id}</td>
+                                <td style="padding:8px;">${escapeHtml(appointment.id)}</td>
                             </tr>
 
                             <tr>
                                 <td style="padding:8px;"><b>Doctor</b></td>
-                                <td style="padding:8px;">${appointment.doctor}</td>
+                                <td style="padding:8px;">${escapeHtml(appointment.doctor)}</td>
                             </tr>
 
                             <tr>
                                 <td style="padding:8px;"><b>Date</b></td>
-                                <td style="padding:8px;">${appointment.date}</td>
+                                <td style="padding:8px;">${escapeHtml(appointment.date)}</td>
                             </tr>
 
                             <tr>
                                 <td style="padding:8px;"><b>Time</b></td>
-                                <td style="padding:8px;">${appointment.time}</td>
+                                <td style="padding:8px;">${escapeHtml(appointment.time)}</td>
                             </tr>
                         </table>
 
@@ -99,6 +102,7 @@ async function sendAppointmentEmail(appointment) {
 
 async function sendAppointmentCancelledEmail(appointment) {
   try {
+    if (!client || !process.env.EMAIL_USER) return { success: false };
     await client.transactionalEmails.sendTransacEmail({
       sender: {
         name: "Hospital Management System",
@@ -125,7 +129,7 @@ async function sendAppointmentCancelledEmail(appointment) {
 
                     <div style="padding:25px;">
 
-                        <p>Hello <b>${appointment.patient}</b>,</p>
+                        <p>Hello <b>${escapeHtml(appointment.patient)}</b>,</p>
 
                         <p>Your appointment has been cancelled successfully.</p>
 
@@ -133,22 +137,22 @@ async function sendAppointmentCancelledEmail(appointment) {
 
                             <tr>
                                 <td><b>Appointment ID</b></td>
-                                <td>${appointment.id}</td>
+                                <td>${escapeHtml(appointment.id)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Doctor</b></td>
-                                <td>${appointment.doctor}</td>
+                                <td>${escapeHtml(appointment.doctor)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Date</b></td>
-                                <td>${appointment.date}</td>
+                                <td>${escapeHtml(appointment.date)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Time</b></td>
-                                <td>${appointment.time}</td>
+                                <td>${escapeHtml(appointment.time)}</td>
                             </tr>
 
                         </table>
@@ -180,6 +184,7 @@ async function sendAppointmentCancelledEmail(appointment) {
 
 async function sendAppointmentCompletedEmail(appointment) {
   try {
+    if (!client || !process.env.EMAIL_USER) return { success: false };
     await client.transactionalEmails.sendTransacEmail({
       sender: {
         name: "Hospital Management System",
@@ -206,7 +211,7 @@ async function sendAppointmentCompletedEmail(appointment) {
 
                     <div style="padding:25px;">
 
-                        <p>Hello <b>${appointment.patient}</b>,</p>
+                        <p>Hello <b>${escapeHtml(appointment.patient)}</b>,</p>
 
                         <p>Your consultation has been completed successfully.</p>
 
@@ -214,12 +219,12 @@ async function sendAppointmentCompletedEmail(appointment) {
 
                             <tr>
                                 <td><b>Appointment ID</b></td>
-                                <td>${appointment.id}</td>
+                                <td>${escapeHtml(appointment.id)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Doctor</b></td>
-                                <td>${appointment.doctor}</td>
+                                <td>${escapeHtml(appointment.doctor)}</td>
                             </tr>
 
                         </table>
@@ -255,6 +260,7 @@ async function sendAppointmentCompletedEmail(appointment) {
 
 async function sendPatientAdmittedEmail(patient) {
   try {
+    if (!client || !process.env.EMAIL_USER) return { success: false };
     await client.transactionalEmails.sendTransacEmail({
       sender: {
         name: "Hospital Management System",
@@ -281,7 +287,7 @@ async function sendPatientAdmittedEmail(patient) {
 
                     <div style="padding:25px;">
 
-                        <p>Hello <b>${patient.name}</b>,</p>
+                        <p>Hello <b>${escapeHtml(patient.name)}</b>,</p>
 
                         <p>
                             You have been admitted successfully.
@@ -291,22 +297,22 @@ async function sendPatientAdmittedEmail(patient) {
 
                             <tr>
                                 <td><b>Patient ID</b></td>
-                                <td>${patient.id}</td>
+                                <td>${escapeHtml(patient.id)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Doctor</b></td>
-                                <td>${patient.doctorName}</td>
+                                <td>${escapeHtml(patient.doctorName)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Ward</b></td>
-                                <td>${patient.roomType}</td>
+                                <td>${escapeHtml(patient.roomType)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Room</b></td>
-                                <td>${patient.roomNo}</td>
+                                <td>${escapeHtml(patient.roomNo)}</td>
                             </tr>
 
                             ${
@@ -314,7 +320,7 @@ async function sendPatientAdmittedEmail(patient) {
                                 ? `
                             <tr>
                                 <td><b>Bed</b></td>
-                                <td>${patient.bedNo}</td>
+                                <td>${escapeHtml(patient.bedNo)}</td>
                             </tr>
                             `
                                 : ""
@@ -357,6 +363,7 @@ async function sendPatientAdmittedEmail(patient) {
 
 async function sendPatientDischargedEmail(patient) {
   try {
+    if (!client || !process.env.EMAIL_USER) return { success: false };
     await client.transactionalEmails.sendTransacEmail({
       sender: {
         name: "Hospital Management System",
@@ -383,7 +390,7 @@ async function sendPatientDischargedEmail(patient) {
 
                     <div style="padding:25px;">
 
-                        <p>Hello <b>${patient.name}</b>,</p>
+                        <p>Hello <b>${escapeHtml(patient.name)}</b>,</p>
 
                         <p>
                             You have been discharged successfully.
@@ -393,22 +400,22 @@ async function sendPatientDischargedEmail(patient) {
 
                             <tr>
                                 <td><b>Patient ID</b></td>
-                                <td>${patient.id}</td>
+                                <td>${escapeHtml(patient.id)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Doctor</b></td>
-                                <td>${patient.doctorName}</td>
+                                <td>${escapeHtml(patient.doctorName)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Ward</b></td>
-                                <td>${patient.roomType}</td>
+                                <td>${escapeHtml(patient.roomType)}</td>
                             </tr>
 
                             <tr>
                                 <td><b>Room</b></td>
-                                <td>${patient.roomNo}</td>
+                                <td>${escapeHtml(patient.roomNo)}</td>
                             </tr>
 
                             ${
@@ -416,7 +423,7 @@ async function sendPatientDischargedEmail(patient) {
                                 ? `
                             <tr>
                                 <td><b>Bed</b></td>
-                                <td>${patient.bedNo}</td>
+                                <td>${escapeHtml(patient.bedNo)}</td>
                             </tr>
                             `
                                 : ""
@@ -424,7 +431,7 @@ async function sendPatientDischargedEmail(patient) {
 
                             <tr>
                                 <td><b>Discharge Date</b></td>
-                                <td>${patient.dischargeDate}</td>
+                                <td>${escapeHtml(patient.dischargeDate)}</td>
                             </tr>
 
                         </table>
