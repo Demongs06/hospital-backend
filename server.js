@@ -181,12 +181,14 @@ async function expireOverdueAppointments() {
 }
 
 function indiaDate() {
-  return new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return values.year + "-" + values.month + "-" + values.day;
 }
 
 function appointmentSlots(date, bookedAppointments) {
