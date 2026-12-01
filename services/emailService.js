@@ -91,7 +91,7 @@ async function sendAppointmentEmail(appointment) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Appointment Email Failed");
-    console.error("Email notification failed:", error.message);
+    console.error("Email notification failed:", error?.name || "Error");
     console.log("==================================");
 
     return {
