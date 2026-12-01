@@ -6,7 +6,7 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(new RegExp(String.fromCharCode(34), "g"), "&quot;").replace(new RegExp(String.fromCharCode(39), "g"), "&#39;");
 }
 
-console.log("✅ Brevo Email Service Ready");
+if (client && process.env.EMAIL_USER) console.log("Brevo email notifications enabled.");
 
 async function sendAppointmentEmail(appointment) {
   try {
@@ -91,7 +91,7 @@ async function sendAppointmentEmail(appointment) {
   } catch (error) {
     console.log("==================================");
     console.log("❌ Appointment Email Failed");
-    console.log(error);
+    console.error("Email notification failed:", error.message);
     console.log("==================================");
 
     return {
