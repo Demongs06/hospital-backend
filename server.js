@@ -66,18 +66,23 @@ app.use(express.json({ limit: "1mb" }));
 const loginAttempts = new Map();
 function rateLimit(key, limit, windowMs) {
   const now = Date.now();
-  if (loginAttempts.size > 10000) {
+  const entry = loginAttempts.get(key);
+  if (entry && now < entry.resetAt) {
+    entry.count += 1;
+    return entry.count > limit;
+  }
+
+  if (loginAttempts.size >= 10000) {
     for (const [ip, attempt] of loginAttempts) {
       if (now >= attempt.resetAt) loginAttempts.delete(ip);
     }
+    if (loginAttempts.size >= 10000) {
+      loginAttempts.delete(loginAttempts.keys().next().value);
+    }
   }
-  const entry = loginAttempts.get(key);
-  if (!entry || now >= entry.resetAt) {
-    loginAttempts.set(key, { count: 1, resetAt: now + windowMs });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > limit;
+
+  loginAttempts.set(key, { count: 1, resetAt: now + windowMs });
+  return false;
 }
 function authRateLimit(req, res, next) {
   const key = req.ip || req.socket.remoteAddress || "unknown";
@@ -633,6 +638,8 @@ app.delete("/appointments/:id", requireAuth, requireRole("admin"), async (req, r
 app.use((req, res) => res.status(404).json({ message: "Route not found." }));
 app.use((error, req, res, next) => {
   if (error?.message === "Origin not allowed") return res.status(403).json({ message: "Origin not allowed." });
+  if (error?.type === "entity.too.large") return res.status(413).json({ message: "Request body is too large." });
+  if (error?.type === "entity.parse.failed") return res.status(400).json({ message: "Invalid JSON request body." });
   return publicError(res, error);
 });
 
