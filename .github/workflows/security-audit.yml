@@ -17,11 +17,12 @@ jobs:
           cache: npm
       - name: Remove unused vulnerable dependency and patch transitive dependencies
         run: |
-          npm uninstall nodemailer --package-lock-only
+          npm uninstall nodemailer fs-extra nanoid --package-lock-only
           npm audit fix --package-lock-only
       - run: npm ci
       - name: Run dependency audit
         run: |
+          npm audit --audit-level=low
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities || {}, null, 2));"
       - name: Run backend checks
