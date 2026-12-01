@@ -345,15 +345,23 @@ app.post("/patients", requireAuth, requireRole("admin", "doctor"), async (req, r
     const roomNo = text(req.body?.roomNo, 20);
     const roomType = text(req.body?.roomType, 30);
     const bedNo = text(req.body?.bedNo, 10);
-    if (!roomNo || !["General", "Semi", "ICU", "Private", "Deluxe"].includes(roomType)) {
-      return res.status(400).json({ message: "Valid room details are required." });
+    const roomRanges = {
+      General: /^0(?:0[1-9]|[1-4][0-9]|50)$/,
+      Semi: /^10[1-9]$|^110$/,
+      ICU: /^20[1-9]$|^210$/,
+      Private: /^30[1-9]$|^31[0-5]$/,
+      Deluxe: /^40[1-9]$|^410$/,
+    };
+    if (!roomRanges[roomType] || !roomRanges[roomType].test(roomNo)) {
+      return res.status(400).json({ message: "The selected room does not match the room type." });
     }
     const occupied = await Patient.find({ roomNo, status: "Admitted" }).select("bedNo").lean();
     if (roomType === "Semi") {
-      if (!["A", "B", "C"].includes(bedNo) || occupied.some((p) => p.bedNo === bedNo)) {
+      const limit = Number(roomNo) <= 105 ? 2 : 3;
+      const allowedBeds = limit === 2 ? ["A", "B"] : ["A", "B", "C"];
+      if (!allowedBeds.includes(bedNo) || occupied.some((p) => p.bedNo === bedNo)) {
         return res.status(409).json({ message: "The selected bed is invalid or already occupied." });
       }
-      const limit = Number(roomNo) <= 105 ? 2 : 3;
       if (occupied.length >= limit) return res.status(409).json({ message: "This room is full." });
     } else if (occupied.length) {
       return res.status(409).json({ message: "This room is already occupied." });
@@ -382,6 +390,19 @@ app.post("/patients", requireAuth, requireRole("admin", "doctor"), async (req, r
       dischargeDate: "",
       status: "Admitted",
     });
+    const completedAppointment = await Appointment.findOneAndUpdate(
+      { id: appointment.id, status: "Scheduled" },
+      { $set: { status: "Completed" } },
+      { new: true },
+    );
+    if (!completedAppointment) {
+      await Patient.deleteOne({ _id: patient._id });
+      return res.status(409).json({ message: "The appointment was changed before admission could be completed." });
+    }
+    await notify([
+      () => sendPatientAdmittedWhatsApp(patient),
+      () => sendPatientAdmittedEmail(patient),
+    ]);
     return res.status(201).json(patient);
   } catch (error) {
     return publicError(res, error);
