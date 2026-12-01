@@ -776,9 +776,9 @@ async function startServer() {
   await connectDB();
   await Promise.all([User.init(), Patient.init(), Doctor.init(), Appointment.init()]);
   await ensureAdmin();
-  await expireOverdueAppointments();
-  setInterval(expireOverdueAppointments, 60 * 1000).unref();
   app.listen(PORT, "0.0.0.0", () => console.log("Hospital API listening on port " + PORT));
+  void expireOverdueAppointments();
+  setInterval(expireOverdueAppointments, 60 * 1000).unref();
 }
 startServer().catch((error) => {
   console.error("Server startup failed:", error.message);
