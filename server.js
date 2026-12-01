@@ -114,6 +114,7 @@ function validEmail(value) {
 }
 function validDateTime(date, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return false;
+  if (Number(time.slice(3, 5)) % 15 !== 0) return false;
   const [year, month, day] = date.split("-").map(Number);
   const calendarDate = new Date(Date.UTC(year, month - 1, day));
   if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return false;
@@ -521,7 +522,19 @@ app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) 
     if (!doctorId || !validDateTime(date, time)) {
       return res.status(400).json({ message: "Choose a valid appointment date and time at least 30 minutes in the future." });
     }
-    if (await Appointment.exists({ patientUserId: req.user.patientUserId, status: "Scheduled" })) {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const currentTime = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date());
+    const existingAppointment = await Appointment.exists({
+      patientUserId: req.user.patientUserId,
+      status: "Scheduled",
+      $or: [{ date: { $gt: today } }, { date: today, time: { $gte: currentTime } }],
+    });
+    if (existingAppointment) {
       return res.status(409).json({ message: "You already have a scheduled appointment." });
     }
     if (await Patient.exists({ patientUserId: req.user.patientUserId, status: "Admitted" })) {
@@ -669,6 +682,7 @@ async function ensureAdmin() {
 
 async function startServer() {
   await connectDB();
+  await Promise.all([User.init(), Patient.init(), Doctor.init(), Appointment.init()]);
   await ensureAdmin();
   app.listen(PORT, "0.0.0.0", () => console.log("Hospital API listening on port " + PORT));
 }
