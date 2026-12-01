@@ -1,6 +1,9 @@
 const axios = require("axios");
 
-const API_URL = `https://graph.facebook.com/v23.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+function getApiUrl() {
+  const id = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  return id ? `https://graph.facebook.com/v23.0/${id}/messages` : null;
+}
 
 function formatPhoneNumber(phone) {
   phone = String(phone).replace(/\D/g, "");
@@ -12,9 +15,12 @@ function formatPhoneNumber(phone) {
 
 async function sendTemplateMessage(phone, templateName, parameters = []) {
   try {
+    const apiUrl = getApiUrl();
+    if (!apiUrl || !process.env.WHATSAPP_ACCESS_TOKEN || !phone) return { success: false };
     phone = formatPhoneNumber(phone);
+    if (!/^91[6-9]\\d{9}$/.test(phone)) return { success: false };
     const response = await axios.post(
-      API_URL,
+      apiUrl,
       {
         messaging_product: "whatsapp",
         recipient_type: "individual",
@@ -42,6 +48,7 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
           "Content-Type": "application/json",
         },
       },
+      timeout: 10000,
     );
     console.log("==================================");
     console.log(`✅ ${templateName} WhatsApp Sent`);
