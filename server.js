@@ -42,6 +42,7 @@ if (!SECRET || SECRET.length < 32) {
 }
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use((req, res, next) => {
   res.set({
     "X-Content-Type-Options": "nosniff",
@@ -65,6 +66,11 @@ app.use(express.json({ limit: "1mb" }));
 const loginAttempts = new Map();
 function rateLimit(key, limit, windowMs) {
   const now = Date.now();
+  if (loginAttempts.size > 10000) {
+    for (const [ip, attempt] of loginAttempts) {
+      if (now >= attempt.resetAt) loginAttempts.delete(ip);
+    }
+  }
   const entry = loginAttempts.get(key);
   if (!entry || now >= entry.resetAt) {
     loginAttempts.set(key, { count: 1, resetAt: now + windowMs });
@@ -103,10 +109,11 @@ function validEmail(value) {
 }
 function validDateTime(date, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return false;
   const parsed = new Date(date + "T" + time + ":00+05:30");
-  return !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === date &&
-    parsed.getTime() >= Date.now() + 30 * 60 * 1000;
+  return !Number.isNaN(parsed.getTime()) && parsed.getTime() >= Date.now() + 30 * 60 * 1000;
 }
 function appointmentDateTime(appointment) {
   return new Date(appointment.date + "T" + appointment.time + ":00+05:30");
