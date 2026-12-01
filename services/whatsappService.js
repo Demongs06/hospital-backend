@@ -66,9 +66,7 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
     console.log("==================================");
 
     return {
-      success: false,
-      error: error.response?.data || error.message,
-    };
+      success: false,    };
   }
 }
 
