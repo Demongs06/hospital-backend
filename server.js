@@ -548,10 +548,11 @@ app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) 
     const existingAppointment = await Appointment.exists({
       patientUserId: req.user.patientUserId,
       status: "Scheduled",
-      $or: [{ date: { $gt: today } }, { date: today, time: { $gte: currentTime } }],
     });
     if (existingAppointment) {
-      return res.status(409).json({ message: "You already have a scheduled appointment." });
+      return res.status(409).json({
+        message: "You already have a scheduled appointment. If its date has passed, contact the hospital to resolve it before booking again.",
+      });
     }
     if (await Patient.exists({ patientUserId: req.user.patientUserId, status: "Admitted" })) {
       return res.status(409).json({ message: "You cannot book an appointment while admitted." });
