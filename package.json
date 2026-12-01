@@ -24,6 +24,6 @@
     "nodemailer": "^9.0.3"
   },
   "engines": {
-    "node": "20.x"
+    "node": ">=20.19.0"
   }
 }
