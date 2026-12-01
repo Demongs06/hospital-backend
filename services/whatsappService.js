@@ -18,7 +18,7 @@ async function sendTemplateMessage(phone, templateName, parameters = []) {
     const apiUrl = getApiUrl();
     if (!apiUrl || !process.env.WHATSAPP_ACCESS_TOKEN || !phone) return { success: false };
     phone = formatPhoneNumber(phone);
-    if (!/^91[6-9]\\d{9}$/.test(phone)) return { success: false };
+    if (!/^91[6-9]\d{9}$/.test(phone)) return { success: false };
     const response = await axios.post(
       apiUrl,
       {
