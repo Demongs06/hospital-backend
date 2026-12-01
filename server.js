@@ -47,6 +47,7 @@ app.use((req, res, next) => {
   res.set({
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Cache-Control": "no-store",
@@ -91,6 +92,16 @@ function authRateLimit(req, res, next) {
   }
   next();
 }
+
+function apiRateLimit(req, res, next) {
+  if (req.path === "/health") return next();
+  const key = "api:" + (req.ip || req.socket.remoteAddress || "unknown");
+  if (rateLimit(key, 600, 15 * 60 * 1000)) {
+    return res.status(429).json({ message: "Too many requests. Try again later." });
+  }
+  next();
+}
+app.use(apiRateLimit);
 
 const safeUser = (user) => ({
   id: user._id,
