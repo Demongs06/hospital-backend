@@ -158,7 +158,10 @@ async function expireOverdueAppointments() {
   expiringAppointments = true;
   try {
     const cutoff = Date.now() - 60 * 60 * 1000;
-    const scheduled = await Appointment.find({ status: "Scheduled" }).lean();
+    const scheduled = await Appointment.find({
+      status: "Scheduled",
+      date: { $lte: indiaDate() },
+    }).lean();
     for (const item of scheduled) {
       if (appointmentDateTime(item).getTime() > cutoff) continue;
       const cancelled = await Appointment.findOneAndUpdate(
