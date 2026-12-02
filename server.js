@@ -158,7 +158,10 @@ async function expireOverdueAppointments() {
   expiringAppointments = true;
   try {
     const cutoff = Date.now() - 60 * 60 * 1000;
-    const scheduled = await Appointment.find({ status: "Scheduled" }).lean();
+    const scheduled = await Appointment.find({
+      status: "Scheduled",
+      date: { $lte: indiaDate() },
+    }).lean();
     for (const item of scheduled) {
       if (appointmentDateTime(item).getTime() > cutoff) continue;
       const cancelled = await Appointment.findOneAndUpdate(
@@ -274,6 +277,14 @@ app.post("/register", authRateLimit, async (req, res) => {
     const name = text(req.body?.name, 100);
     const email = text(req.body?.email, 254).toLowerCase();
     const password = req.body?.password;
+    const age = text(req.body?.age, 3);
+    const phoneNo = text(req.body?.phoneNo, 20);
+    if (age && (!/^\d{1,3}$/.test(age) || Number(age) > 120)) {
+      return res.status(400).json({ message: "Age must be a number between 0 and 120." });
+    }
+    if (phoneNo && !/^\d{10}$/.test(phoneNo)) {
+      return res.status(400).json({ message: "Phone number must contain exactly 10 digits." });
+    }
     if (!name || !validEmail(email) || !validPassword(password)) {
       return res.status(400).json({ message: "Name, valid email, and a password of at least 8 characters and at most 72 UTF-8 bytes is required." });
     }
@@ -283,9 +294,9 @@ app.post("/register", authRateLimit, async (req, res) => {
       email,
       password: await bcrypt.hash(password, 12),
       role: "patient",
-      age: text(req.body.age, 3),
+      age,
       gender: text(req.body.gender, 20),
-      phoneNo: text(req.body.phoneNo, 20),
+      phoneNo,
       bloodGroup: text(req.body.bloodGroup, 10),
     });
     return res.status(201).json({ message: "Registration successful.", user: safeUser(user) });
@@ -517,6 +528,15 @@ app.put("/patients/:id", requireAuth, requireRole("admin", "doctor"), async (req
     const update = {};
     for (const key of ["disease", "roomNo", "roomType", "bedNo", "dischargeDate"]) {
       if (req.body[key] !== undefined) update[key] = text(req.body[key], 200);
+    }
+    if (req.body.doctorId !== undefined) {
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Only an admin can reassign a patient's doctor." });
+      }
+      const doctor = await Doctor.findOne({ id: text(req.body.doctorId, 40) });
+      if (!doctor) return res.status(404).json({ message: "Selected doctor not found." });
+      update.doctorId = doctor.id;
+      update.doctorName = doctor.name;
     }
     if (req.body.status !== undefined) {
       if (!["Admitted", "Discharged"].includes(req.body.status)) return res.status(400).json({ message: "Invalid patient status." });

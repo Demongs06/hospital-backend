@@ -76,6 +76,14 @@ appointmentSchema.index(
 );
 
 appointmentSchema.index(
+  { date: 1 },
+  {
+    name: "scheduled_appointment_expiry",
+    partialFilterExpression: { status: "Scheduled" },
+  },
+);
+
+appointmentSchema.index(
   { patientUserId: 1 },
   {
     unique: true,
