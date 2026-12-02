@@ -35,7 +35,9 @@ test("a doctor can have only one scheduled appointment per slot", () => {
 
 
 test("scheduled appointment expiry queries have a partial date index", () => {
-  const index = Appointment.schema.indexes().find(([, options]) => options.name === "scheduled_appointment_expiry");
+  const index = Appointment.schema.indexes().find(
+    ([, options]) => options.name === "scheduled_appointment_expiry",
+  );
   assert.ok(index);
   assert.equal(index[1].partialFilterExpression.status, "Scheduled");
   assert.deepEqual(index[0], { date: 1 });
