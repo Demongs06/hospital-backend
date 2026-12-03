@@ -619,6 +619,10 @@ app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) 
     const doctorId = text(req.body?.doctorId, 40);
     const date = text(req.body?.date, 10);
     const time = text(req.body?.time, 5);
+    const visitType = text(req.body?.visitType || "In person", 20);
+    if (!["In person", "Video visit"].includes(visitType)) {
+      return res.status(400).json({ message: "Choose a valid visit type." });
+    }
     if (!doctorId || !validDateTime(date, time)) {
       return res.status(400).json({ message: "Choose a valid appointment date and time at least 30 minutes in the future." });
     }
@@ -660,6 +664,7 @@ app.post("/appointments", requireAuth, requireRole("patient"), async (req, res) 
       doctorId: doctor.id,
       date,
       time,
+      visitType,
       status: "Scheduled",
     });
     await notify([
