@@ -55,6 +55,11 @@ const appointmentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    visitType: {
+      type: String,
+      enum: ["In person", "Video visit"],
+      default: "In person",
+    },
     status: {
       type: String,
       enum: ["Scheduled", "Completed", "Cancelled"],
