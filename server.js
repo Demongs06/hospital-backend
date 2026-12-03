@@ -137,7 +137,7 @@ function publicError(res, error) {
   if (error?.name === "ValidationError" || error?.name === "CastError") {
     return res.status(400).json({ message: "Invalid request data." });
   }
-  console.error("Request failed:", error.name);
+  console.error("Request failed:", error?.name || "UnknownError");
   return res.status(500).json({ message: "An unexpected server error occurred." });
 }
 async function notify(tasks) {
@@ -552,6 +552,9 @@ app.get("/appointments/availability", requireAuth, requireRole("patient"), async
     const date = text(req.query.date, 10);
     if (!doctorId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ message: "A valid doctor and date are required." });
+    }
+    if (!(await Doctor.exists({ id: doctorId }))) {
+      return res.status(404).json({ message: "Doctor not found." });
     }
     const [year, month, day] = date.split("-").map(Number);
     const calendarDate = new Date(Date.UTC(year, month - 1, day));
