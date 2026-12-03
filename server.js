@@ -478,6 +478,12 @@ app.put("/patients/:id", requireAuth, requireRole("admin", "doctor"), async (req
     for (const key of ["disease", "roomNo", "roomType", "bedNo", "dischargeDate"]) {
       if (req.body[key] !== undefined) update[key] = text(req.body[key], 200);
     }
+    if (req.user.role === "admin" && req.body.doctorId !== undefined) {
+      const doctor = await Doctor.findOne({ id: text(req.body.doctorId, 40) });
+      if (!doctor) return res.status(404).json({ message: "Doctor not found." });
+      update.doctorId = doctor.id;
+      update.doctorName = doctor.name;
+    }
     if (req.body.status !== undefined) {
       if (!["Admitted", "Discharged"].includes(req.body.status)) return res.status(400).json({ message: "Invalid patient status." });
       if (current.status === "Discharged" && req.body.status === "Admitted") {
