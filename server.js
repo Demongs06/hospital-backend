@@ -11,6 +11,7 @@ const User = require("./models/User");
 const Patient = require("./models/Patient");
 const Doctor = require("./models/Doctor");
 const Appointment = require("./models/Appointment");
+const { indiaDate, validDateTime, appointmentSlots } = require("./utils/appointments");
 
 const {
   sendAppointmentWhatsApp,
@@ -128,15 +129,6 @@ function validPassword(value, minimum = 8) {
     value.length >= minimum &&
     Buffer.byteLength(value, "utf8") <= 72;
 }
-function validDateTime(date, time) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return false;
-  if (Number(time.slice(3, 5)) % 15 !== 0) return false;
-  const [year, month, day] = date.split("-").map(Number);
-  const calendarDate = new Date(Date.UTC(year, month - 1, day));
-  if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) return false;
-  const parsed = new Date(date + "T" + time + ":00+05:30");
-  return !Number.isNaN(parsed.getTime()) && parsed.getTime() >= Date.now() + 30 * 60 * 1000;
-}
 function appointmentDateTime(appointment) {
   return new Date(appointment.date + "T" + appointment.time + ":00+05:30");
 }
@@ -178,38 +170,6 @@ async function expireOverdueAppointments() {
   } finally {
     expiringAppointments = false;
   }
-}
-
-function indiaDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return values.year + "-" + values.month + "-" + values.day;
-}
-
-function appointmentSlots(date, bookedAppointments) {
-  const now = Date.now();
-  const requestedDate = date;
-  const today = indiaDate();
-  const minimum = now + 30 * 60 * 1000;
-  const bookedMinutes = bookedAppointments.map((item) =>
-    Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3)),
-  );
-  const slots = [];
-  for (let minutes = 10 * 60; minutes <= 22 * 60; minutes += 15) {
-    if (Math.floor(minutes / 60) === 14) continue;
-    const time = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" +
-      String(minutes % 60).padStart(2, "0");
-    const slotDateTime = new Date(requestedDate + "T" + time + ":00+05:30").getTime();
-    if (requestedDate === today && slotDateTime < minimum) continue;
-    if (bookedMinutes.some((booked) => Math.abs(booked - minutes) < 15)) continue;
-    slots.push(time);
-  }
-  return slots;
 }
 
 async function requireAuth(req, res, next) {
